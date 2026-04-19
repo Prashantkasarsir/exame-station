@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Exam Station Pro</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f4f4;
+    margin: 0;
+}
+
+/* START PAGE */
+#startPage {
+    text-align: center;
+    padding: 100px;
+}
+
+/* INPUT */
+input {
+    padding: 14px;
+    width: 300px;
+    border-radius: 8px;
+    border: 2px solid #ddd;
+    font-size: 16px;
+    outline: none;
+    transition: 0.3s;
+}
+
+input:focus {
+    border-color: #FF3B0A;
+    box-shadow: 0 0 10px rgba(255,59,10,0.5);
+}
+
+/* BUTTONS */
+.startBtn, .submitBtn {
+    padding: 14px 28px;
+    background: linear-gradient(45deg, #FF3B0A, #ff7a50);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 20px;
+    animation: pulse 1.5s infinite;
+}
+
+.submitBtn {
+    width: 100%;
+}
+
+.startBtn:hover, .submitBtn:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 15px #FF3B0A;
+}
+
+/* ANIMATION */
+@keyframes pulse {
+    0% { box-shadow: 0 0 0px #FF3B0A; }
+    50% { box-shadow: 0 0 15px #FF3B0A; }
+    100% { box-shadow: 0 0 0px #FF3B0A; }
+}
+
+/* EXAM */
+.container {
+    max-width: 700px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+.question p {
+    color: blue;
+    font-weight: bold;
+}
+
+/* OPTIONS */
+.option {
+    background: white;
+    padding: 12px;
+    margin: 6px 0;
+    border: 1px solid #ddd;
+    cursor: pointer;
+    position: relative;
+}
+
+.selected {
+    border: 2px solid #FF3B0A;
+}
+
+/* ✔️ TICK */
+.tick {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    border: 2px solid #FF3B0A;
+    border-radius: 50%;
+    display: none;
+}
+
+.tick::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 5px;
+    height: 10px;
+    border: solid #FF3B0A;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.option.selected .tick {
+    display: block;
+}
+
+/* RESULT */
+#resultPage {
+    display: none;
+    text-align: center;
+}
+
+.scoreBox {
+    background: black;
+    color: white;
+    padding: 20px;
+    font-size: 28px;
+    border-radius: 10px;
+}
+
+/* REVIEW */
+.reviewBox {
+    background: white;
+    margin: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    text-align: left;
+}
+
+.correctText { color: green; }
+.wrongText { color: red; }
+
+</style>
+</head>
+
+<body>
+
+<!-- START -->
+<div id="startPage">
+    <h2>Enter Your Name</h2>
+    <input type="text" id="username" placeholder="Your Name">
+    <br>
+    <button class="startBtn" onclick="startTest()">Start Exam</button>
+</div>
+
+<!-- EXAM -->
+<div id="examPage" class="container" style="display:none;">
+
+<img id="topImage" style="width:100%; border-radius:10px;">
+
+<div id="quiz"></div>
+
+<button class="submitBtn" onclick="submitTest()">Submit</button>
+
+</div>
+
+<!-- RESULT -->
+<div id="resultPage">
+
+<img id="resultImage" width="150"><br><br>
+
+<div class="scoreBox" id="finalScore"></div>
+
+<h3>Answer Review</h3>
+<div id="answerList"></div>
+
+</div>
+
+<script>
+
+// 🔥 IMAGES (तू बदलू शकतोस)
+document.getElementById("topImage").src =
+"https://i.imgur.com/8Km9tLL.jpg";
+
+document.getElementById("resultImage").src =
+"https://i.imgur.com/Q9a6s9K.png";
+
+// QUESTIONS
+const questions = [
+["Amadeus is a?", ["GDS",1],["Airline",0],["Hotel",0]],
+["PNR stands for?", ["Passenger Name Record",1],["Personal Name Record",0],["Passenger Number Record",0]],
+["Availability command?", ["AN",1],["SS",0],["RT",0]],
+["Sell seat?", ["SS",1],["AN",0],["TK",0]],
+["End transaction?", ["ET",1],["ER",0],["RT",0]]
+];
+
+let answers = {};
+const quiz = document.getElementById("quiz");
+
+// START
+function startTest(){
+if(document.getElementById("username").value==""){
+alert("Enter name");
+return;
+}
+document.getElementById("startPage").style.display="none";
+document.getElementById("examPage").style.display="block";
+}
+
+// RENDER
+questions.forEach((q,i)=>{
+let div = document.createElement("div");
+div.className="question";
+
+let html = `<p>${i+1}. ${q[0]}</p>`;
+q.slice(1).forEach(opt=>{
+html += `<div class="option" onclick="select(${i},${opt[1]},this)">
+${opt[0]}
+<div class="tick"></div>
+</div>`;
+});
+
+div.innerHTML = html;
+quiz.appendChild(div);
+});
+
+// SELECT
+function select(q,val,el){
+answers[q]=val;
+let all = el.parentElement.querySelectorAll(".option");
+all.forEach(o=>o.classList.remove("selected"));
+el.classList.add("selected");
+}
+
+// SUBMIT
+function submitTest(){
+
+if(Object.keys(answers).length < questions.length){
+alert("Solve all questions!");
+return;
+}
+
+let score=0;
+let html="";
+
+questions.forEach((q,i)=>{
+let correct = q.slice(1).find(o=>o[1]==1)[0];
+
+let selectedOption="";
+q.slice(1).forEach(opt=>{
+if(opt[1]==answers[i]) selectedOption=opt[0];
+});
+
+let isCorrect = answers[i]==1;
+if(isCorrect) score++;
+
+if(isCorrect){
+html += `<div class="reviewBox">
+<b>Q${i+1}: ${q[0]}</b><br>
+Your Answer: <span class="correctText">${selectedOption}</span>
+</div>`;
+}else{
+html += `<div class="reviewBox">
+<b>Q${i+1}: ${q[0]}</b><br>
+Your Answer: <span class="wrongText">${selectedOption}</span><br>
+Correct Answer: <span class="correctText">${correct}</span>
+</div>`;
+}
+
+});
+
+document.getElementById("examPage").style.display="none";
+document.getElementById("resultPage").style.display="block";
+
+document.getElementById("finalScore").innerText =
+"Score: "+score+"/"+questions.length;
+
+document.getElementById("answerList").innerHTML = html;
+
+}
+
+</script>
+
+</body>
+</html>
